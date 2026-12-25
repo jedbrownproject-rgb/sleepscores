@@ -5,9 +5,15 @@ import { env } from "@/lib/env";
 import { checkWakeDate } from "@/lib/time";
 import { isValidTimeZone } from "@/lib/time";
 
-export type OnboardState = { error?: string };
+export type OnboardState = { error?: string; values?: Record<string, string> };
 
-export async function createProfile(_: OnboardState, form: FormData): Promise<OnboardState> {
+export async function createProfile(prev: OnboardState, form: FormData): Promise<OnboardState> {
+  const result = await create(form);
+  // Keep what they typed if something went wrong (React resets the form after an action).
+  return result.error ? { ...result, values: Object.fromEntries([...form.entries()].map(([k, v]) => [k, String(v)])) } : result;
+}
+
+async function create(form: FormData): Promise<OnboardState> {
   const user = await currentUser();
   if (!user) redirect("/login?next=/onboarding");
   const id = user.id;
@@ -24,7 +30,13 @@ export async function createProfile(_: OnboardState, form: FormData): Promise<On
   if (user.isGuest) {
     const sb = await supabaseUser();
     const { error: emailError } = await sb.auth.updateUser({ email }, { emailRedirectTo: `${env.siteUrl()}/auth/callback?next=/` });
-    if (emailError) return { error: emailError.message.includes("already") ? "That email already has an account. Sign in instead." : "Couldn't save your email, please try again." };
+    if (emailError) {
+      console.error("guest email attach failed", emailError.code, emailError.message);
+      if (emailError.code === "email_exists" || emailError.message.includes("already")) return { error: "That email already has an account. Sign in instead." };
+      if (emailError.code === "email_address_invalid") return { error: "That email address doesn't look right." };
+      if (emailError.code === "over_email_send_rate_limit") return { error: "We're sending a lot of emails right now. Please try again in a few minutes." };
+      return { error: "Couldn't save your email, please try again." };
+    }
   }
 
   const { error } = await supabaseAdmin().from("profiles").insert({

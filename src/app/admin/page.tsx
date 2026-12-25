@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireProfile, supabaseAdmin } from "@/lib/supabase/server";
 import { DEVICE_INFO, type Device } from "@/lib/devices";
 import { reviewSubmission, setPostStatus } from "./actions";
+import { usernames } from "@/lib/data";
 
 export default async function Admin() {
   const me = await requireProfile("/admin");
@@ -9,12 +10,13 @@ export default async function Admin() {
   const db = supabaseAdmin();
   const { data: queue } = await db
     .from("submissions")
-    .select("id, device, score, wake_date, flags, ai_raw, image_path, created_at, profiles!submissions_user_id_fkey(username)")
+    .select("id, device, score, wake_date, flags, ai_raw, image_path, created_at, user_id")
     .eq("status", "review")
     .order("created_at")
     .limit(50);
   const { data: posts } = await db.from("social_posts").select("*").in("status", ["draft", "approved"]).order("for_date", { ascending: false }).limit(10);
 
+  const names = await usernames((queue ?? []).map((q) => q.user_id as string));
   const signed = new Map<string, string>();
   const paths = (queue ?? []).map((q) => q.image_path).filter(Boolean) as string[];
   if (paths.length) {
@@ -29,7 +31,7 @@ export default async function Admin() {
       <h2 className="mt-8 text-xl font-bold">Review queue ({queue?.length ?? 0})</h2>
       <div className="mt-3 space-y-4">
         {(queue ?? []).map((q) => {
-          const user = (q.profiles as unknown as { username: string } | null)?.username;
+          const user = names.get(q.user_id as string) ?? "guest";
           const ai = q.ai_raw as { score?: number; device?: string; confidence?: number; notes?: string } | null;
           return (
             <div key={q.id} className="card flex gap-4">

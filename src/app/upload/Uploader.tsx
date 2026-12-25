@@ -1,11 +1,16 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DEVICES, DEVICE_INFO, type Device } from "@/lib/devices";
+import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Draft = { id: string; device: Device | null; score: number | null; wake_date: string };
-type Stage = { kind: "pick" } | { kind: "reading" } | { kind: "confirm"; draft: Draft; confidence: number | null } | { kind: "done"; id: string; status: string };
+type Preview = { rank: number; total: number };
+type Stage = { kind: "pick" } | { kind: "reading" } | { kind: "confirm"; draft: Draft; confidence: number | null } | { kind: "done"; id: string; status: string; preview: Preview } | { kind: "claim" };
 
-export function Uploader() {
+export function Uploader({ guest }: { guest: boolean }) {
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "pick" });
   const [error, setError] = useState<string | null>(null);
   const [device, setDevice] = useState<Device | "">("");
@@ -16,11 +21,27 @@ export function Uploader() {
   async function upload(file: File) {
     setError(null);
     setStage({ kind: "reading" });
+    if (guest) {
+      // Silent guest account so the first upload needs no sign-up.
+      const sb = supabaseBrowser();
+      const { data } = await sb.auth.getSession();
+      if (!data.session) {
+        const { error } = await sb.auth.signInAnonymously();
+        if (error) {
+          setError("Couldn't start a guest session. Please try again.");
+          setStage({ kind: "pick" });
+          return;
+        }
+      }
+    }
     const body = new FormData();
     body.append("image", file);
+    body.append("tz", Intl.DateTimeFormat().resolvedOptions().timeZone);
     const res = await fetch("/api/submissions", { method: "POST", body });
     const json = await res.json();
     if (!res.ok) {
+      if (json.claim) return setStage({ kind: "claim" });
+      if (json.onboarding) return router.push("/onboarding?next=/upload");
       setError(json.error);
       setStage({ kind: "pick" });
       return;
@@ -37,11 +58,11 @@ export function Uploader() {
     const res = await fetch(`/api/submissions/${id}/confirm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ device, score: Number(score), wakeDate, roughNight: rough }),
+      body: JSON.stringify({ device, score: Number(score), wakeDate, roughNight: rough, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     });
     const json = await res.json();
     if (!res.ok) return setError(json.error);
-    setStage({ kind: "done", id, status: json.status });
+    setStage({ kind: "done", id, status: json.status, preview: json.preview });
   }
 
   if (stage.kind === "reading") return <p className="card mt-6 animate-pulse">Reading your screenshot…</p>;
@@ -66,7 +87,8 @@ export function Uploader() {
     );
   }
 
-  if (stage.kind === "done") return <Done id={stage.id} status={stage.status} />;
+  if (stage.kind === "claim") return <Claim />;
+  if (stage.kind === "done") return <Done id={stage.id} status={stage.status} preview={stage.preview} device={device as Device} />;
 
   return (
     <div className="mt-6">
@@ -79,7 +101,19 @@ export function Uploader() {
   );
 }
 
-function Done({ id, status }: { id: string; status: string }) {
+function Claim({ preview, device }: { preview?: Preview; device?: Device }) {
+  return (
+    <div className="card mt-6 space-y-3">
+      <p className="text-xl font-black">
+        {preview && device ? <>Claim your #{preview.rank} spot 🏆</> : <>Save your spot to keep going</>}
+      </p>
+      <p className="text-zinc-300">Pick a username and you&apos;re on the board, with your streak starting today. It takes 20 seconds.</p>
+      <Link href="/onboarding?next=/" className="btn block text-center">Save my spot</Link>
+    </div>
+  );
+}
+
+function Done({ id, status, preview, device }: { id: string; status: string; preview: Preview; device: Device }) {
   const card = `/api/card/${id}`;
   const standalone = useSyncExternalStore(noop, () => window.matchMedia("(display-mode: standalone)").matches, () => true);
   async function share() {
@@ -90,7 +124,12 @@ function Done({ id, status }: { id: string; status: string }) {
   }
   return (
     <div className="mt-6 space-y-4">
-      <p className="text-xl font-bold">{status === "approved" ? "You're on the board! 🎉" : "Got it! It'll show on the board once it's checked."}</p>
+      {status === "guest" ? (
+        <p className="text-2xl font-black">You&apos;d be <span className="text-lime-400">#{preview.rank} of {preview.total}</span> {DEVICE_INFO[device].name} sleepers today 👀</p>
+      ) : (
+        <p className="text-xl font-bold">{status === "approved" ? "You're on the board! 🎉" : "Got it! It'll show on the board once it's checked."}</p>
+      )}
+      {status === "guest" && <Claim preview={preview} device={device} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={card} alt="Your share card" className="w-full rounded-2xl" />
       <button onClick={share} className="btn w-full">Share to Stories</button>

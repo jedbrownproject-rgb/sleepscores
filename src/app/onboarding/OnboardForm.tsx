@@ -2,7 +2,7 @@
 import { useActionState, useSyncExternalStore } from "react";
 import { createProfile, type OnboardState } from "./actions";
 
-export function OnboardForm({ next }: { next: string }) {
+export function OnboardForm({ next, guest }: { next: string; guest: boolean }) {
   const [state, action, pending] = useActionState<OnboardState, FormData>(createProfile, {});
   const tz = useSyncExternalStore(noop, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => "Australia/Sydney");
   return (
@@ -10,6 +10,7 @@ export function OnboardForm({ next }: { next: string }) {
       <input type="hidden" name="timezone" value={tz} />
       <input type="hidden" name="next" value={next} />
       <input name="username" required placeholder="username" className="input w-full" autoCapitalize="none" />
+      {guest && <input name="email" type="email" required placeholder="you@example.com (to sign in on other devices)" className="input w-full" />}
       <input name="country" placeholder="Country code, e.g. AU (optional)" maxLength={2} className="input w-full" />
       <div className="space-y-3 rounded-xl bg-zinc-900 p-4 text-sm text-zinc-300">
         <p>

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
-import { currentProfile, supabaseAdmin } from "@/lib/supabase/server";
+import { currentProfile, currentUser, supabaseAdmin } from "@/lib/supabase/server";
+import { guestLimitError, ipHash } from "@/lib/guest";
 import { readScreenshot } from "@/lib/extract";
-import { dateInTz } from "@/lib/time";
+import { dateInTz, isValidTimeZone } from "@/lib/time";
 import { isDevice } from "@/lib/devices";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
@@ -10,10 +11,23 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 // Step 1: upload a screenshot → the AI reads it → a draft the user confirms.
 export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   const profile = await currentProfile();
-  if (!profile) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-
   const form = await req.formData();
+
+  // Guests (no profile yet) get one free try before signing up.
+  const guest = !profile;
+  if (guest && !user.isGuest) return NextResponse.json({ error: "Please finish signing up first.", onboarding: true }, { status: 403 });
+  const formTz = String(form.get("tz") ?? "");
+  const timezone = profile?.timezone ?? (isValidTimeZone(formTz) ? formTz : "Australia/Sydney");
+  const ip = guest ? ipHash(req) : null;
+  if (guest) {
+    const limit = await guestLimitError(user.id, ip);
+    if (limit === "claim") return NextResponse.json({ error: "Save your spot to keep uploading.", claim: true }, { status: 403 });
+    if (limit) return NextResponse.json({ error: limit }, { status: 429 });
+  }
+
   const file = form.get("image");
   if (!(file instanceof File)) return NextResponse.json({ error: "No image attached." }, { status: 400 });
   const type = TYPES.find((t) => t === file.type);
@@ -26,15 +40,18 @@ export async function POST(req: Request) {
 
   const { data: dup } = await db.from("submissions").select("id, user_id, status").eq("image_hash", hash).maybeSingle();
   if (dup) {
-    if (dup.user_id === profile.id && dup.status === "draft") return NextResponse.json({ error: "You already uploaded this one — confirm it below.", draftId: dup.id }, { status: 409 });
+    if (dup.user_id === user.id && dup.status === "draft") return NextResponse.json({ error: "You already uploaded this one — confirm it below.", draftId: dup.id }, { status: 409 });
     return NextResponse.json({ error: "This exact screenshot has already been submitted." }, { status: 409 });
   }
 
-  const path = `${profile.id}/${randomUUID()}`;
+  const path = `${user.id}/${randomUUID()}`;
   const up = await db.storage.from("screenshots").upload(path, bytes, { contentType: type });
-  if (up.error) return NextResponse.json({ error: "Upload failed, please try again." }, { status: 500 });
+  if (up.error) {
+    console.error("storage upload failed", up.error);
+    return NextResponse.json({ error: "Upload failed, please try again." }, { status: 500 });
+  }
 
-  const today = dateInTz(new Date(), profile.timezone);
+  const today = dateInTz(new Date(), timezone);
   let reading = null;
   try {
     reading = await readScreenshot({ base64: bytes.toString("base64"), mediaType: type }, today);
@@ -45,8 +62,9 @@ export async function POST(req: Request) {
   const { data: draft, error } = await db
     .from("submissions")
     .insert({
-      user_id: profile.id,
+      user_id: user.id,
       status: "draft",
+      guest_ip_hash: ip,
       image_path: path,
       image_hash: hash,
       ai_raw: reading,
@@ -58,7 +76,10 @@ export async function POST(req: Request) {
     })
     .select("id, device, score, wake_date, duration_minutes")
     .single();
-  if (error) return NextResponse.json({ error: "Couldn't save that upload." }, { status: 500 });
+  if (error) {
+    console.error("insert submission failed", error);
+    return NextResponse.json({ error: "Couldn't save that upload." }, { status: 500 });
+  }
 
   return NextResponse.json({ draft, reading, today });
 }

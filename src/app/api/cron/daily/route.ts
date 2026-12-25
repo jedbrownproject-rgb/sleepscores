@@ -26,6 +26,28 @@ export async function GET(req: Request) {
   const { count } = await db.from("submissions").delete({ count: "exact" }).eq("status", "draft").lt("created_at", cutoff);
   report.draftsRemoved = count ?? 0;
 
+  // Unclaimed guest scores go after 48h; guest accounts with no profile after 7 days.
+  const guestCutoff = new Date(Date.now() - 48 * 3600_000).toISOString();
+  const { count: guests } = await db.from("submissions").delete({ count: "exact" }).eq("status", "guest").lt("created_at", guestCutoff);
+  report.guestScoresRemoved = guests ?? 0;
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  let removedUsers = 0;
+  for (let page = 1; page <= 10; page++) {
+    const { data } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    const users = data?.users ?? [];
+    const stale = users.filter((u) => u.is_anonymous && Date.parse(u.created_at) < weekAgo);
+    if (stale.length) {
+      const { data: profs } = await db.from("profiles").select("id").in("id", stale.map((u) => u.id));
+      const keep = new Set((profs ?? []).map((p) => p.id as string));
+      for (const u of stale) if (!keep.has(u.id)) {
+        await db.auth.admin.deleteUser(u.id);
+        removedUsers++;
+      }
+    }
+    if (users.length < 1000) break;
+  }
+  report.guestAccountsRemoved = removedUsers;
+
   const today = dateInTz(new Date(), LOCK_TZ);
   const lastWeek = addDays(weekStart(today), -7);
   if (isWeekLocked(lastWeek)) {

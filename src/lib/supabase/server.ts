@@ -29,6 +29,13 @@ export function supabaseAdmin() {
   });
 }
 
+/** Signed-in user (verified with the auth server), including guests, or null. */
+export async function currentUser(): Promise<{ id: string; isGuest: boolean } | null> {
+  const sb = await supabaseUser();
+  const { data } = await sb.auth.getUser();
+  return data.user ? { id: data.user.id, isGuest: data.user.is_anonymous === true } : null;
+}
+
 /** Signed-in user id (verified with the auth server) or null. */
 export async function currentUserId(): Promise<string | null> {
   const sb = await supabaseUser();

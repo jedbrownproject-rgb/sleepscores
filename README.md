@@ -12,7 +12,7 @@ championship. No prizes. You play for status, streaks and bragging rights.
 | Dates: wake-up date in the user's timezone, 48h late window, lock **Monday 12:00 Sydney** | `src/lib/time.ts` (tested) |
 | AI screenshot reading (Claude vision, structured output) | `src/lib/extract.ts` |
 | Approve or send to review (confidence, edits, date mismatch) | `src/lib/judge.ts` (tested) |
-| Upload → confirm API | `src/app/api/submissions/` |
+| Upload → confirm API (guests get one free try, private until they sign up) | `src/app/api/submissions/`, `src/lib/guest.ts` |
 | Boards: today `/`, weekly `/week`, crews `/crews`, invite `/join/[code]` | `src/app/` |
 | Share card (9:16) and brand graphics | `src/app/api/card/`, `src/app/api/graphics/` |
 | Daily job: delete images, lock and snapshot the week, draft social posts | `src/app/api/cron/daily` + `vercel.json` |
@@ -24,8 +24,10 @@ though Vercel's free plan only runs the daily job about once a day.
 
 ## Setup
 
-1. **Supabase** (Sydney region): run `supabase/migrations/0001_init.sql` in the SQL Editor.
-   Enable the Email provider. Set Site URL plus a Redirect URL of `<site>/auth/callback`.
+1. **Supabase** (Sydney region): run every file in `supabase/migrations/` in order in the SQL Editor.
+   Enable the Email provider and **Allow anonymous sign-ins** (guest first upload). Set Site URL plus a
+   Redirect URL of `<site>/auth/callback`. Before inviting testers, set up custom SMTP (e.g. Resend):
+   Supabase's built-in email only sends to your own team's addresses.
 2. `cp .env.example .env.local` and fill it in (Supabase URL, publishable/anon key, secret/service_role
    key, Anthropic API key, a random `CRON_SECRET`).
 3. `npm install && npm run dev` → http://localhost:3000

@@ -146,14 +146,33 @@ function Claim({ preview }: { preview?: Preview }) {
 
 const noop = () => () => {};
 
+const STYLES = [
+  { id: "night", label: "Night" },
+  { id: "dawn", label: "Dawn" },
+  { id: "sticker", label: "Sticker" },
+] as const;
+
 function Done({ id, status, preview, device, onReset }: { id: string; status: string; preview: Preview; device: Device; onReset: () => void }) {
-  const card = `/api/card/${id}`;
+  const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("night");
+  const [note, setNote] = useState<string | null>(null);
+  const card = `/api/card/${id}?style=${style}`;
   const standalone = useSyncExternalStore(noop, () => window.matchMedia("(display-mode: standalone)").matches, () => true);
+  async function blob() {
+    return (await fetch(card)).blob();
+  }
   async function share() {
-    const blob = await (await fetch(card)).blob();
-    const f = new File([blob], "sleepscores.png", { type: "image/png" });
+    const f = new File([await blob()], `sleepscores-${style}.png`, { type: "image/png" });
     if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text: "Who slept best?" }).catch(() => {});
     else window.open(card, "_blank");
+  }
+  async function copySticker() {
+    try {
+      // Safari needs the ClipboardItem created synchronously with a promise.
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob() })]);
+      setNote("Copied. In Instagram, open a Story, snap your photo, then tap the screen and Paste.");
+    } catch {
+      setNote("Couldn't copy here. Use Share and save the image instead.");
+    }
   }
   return (
     <div className="space-y-4 pb-8">
@@ -169,10 +188,31 @@ function Done({ id, status, preview, device, onReset }: { id: string; status: st
         <p className="mt-2 text-muted">{status === "review" ? "It'll appear on the board once it's checked." : "Nice. Same time tomorrow?"}</p>
       </div>
       {status === "guest" && <Claim preview={preview} />}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card} alt="Your share card" className="w-full rounded-[28px] shadow-[var(--shadow-float)]" />
-      <button onClick={share} className="btn-secondary w-full">Share to Stories</button>
-      {status !== "guest" && <Link href="/today" className="btn w-full">See the leaderboard</Link>}
+
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="display text-[28px]">Share it</p>
+          <div className="segmented">
+            {STYLES.map((s) => (
+              <button key={s.id} onClick={() => { setStyle(s.id); setNote(null); }} className={`segment px-3 py-1.5 ${style === s.id ? "segment-active" : ""}`}>{s.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className={`overflow-hidden rounded-[22px] ${style === "sticker" ? "bg-[radial-gradient(120%_80%_at_70%_20%,#f3c79a_0%,#b5774f_35%,#3b2a33_75%,#151320_100%)]" : ""}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={style} src={card} alt="Your share card" className={`w-full ${style === "sticker" ? "p-6" : ""}`} />
+        </div>
+        {style === "sticker" ? (
+          <>
+            <button onClick={copySticker} className="btn w-full">Copy sticker for Instagram</button>
+            <p className="text-center text-[13px] text-muted">{note ?? "Stickers have a clear background, so put them over your own photo: bed hair, coffee or sunrise."}</p>
+          </>
+        ) : (
+          <button onClick={share} className="btn w-full">Share to Stories</button>
+        )}
+      </div>
+
+      {status !== "guest" && <Link href="/today" className="btn-secondary w-full">See the leaderboard</Link>}
       {!standalone && (
         <p className="px-2 text-center text-[13px] text-muted">Tip: on iPhone tap Share, then <b className="text-ink-soft">Add to Home Screen</b>. Tomorrow takes ten seconds.</p>
       )}

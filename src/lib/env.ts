@@ -14,4 +14,6 @@ export const env = {
   /** While testing, send every upload to the admin queue. */
   reviewAll: () => process.env.REVIEW_ALL !== "false",
   minConfidence: () => Number(process.env.MIN_CONFIDENCE ?? "0.85"),
+  /** Free OCR before the AI. Off: on real screenshots (2026-12-26) Tesseract missed every headline score. */
+  ocrFirst: () => process.env.OCR_FIRST === "true",
 };

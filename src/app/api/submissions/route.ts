@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { currentProfile, currentUser, supabaseAdmin } from "@/lib/supabase/server";
 import { guestLimitError, ipHash } from "@/lib/guest";
-import { readScreenshot } from "@/lib/extract";
+import { readScreenshot, type Reading } from "@/lib/extract";
+import { readWithOcr } from "@/lib/ocr";
+import { env } from "@/lib/env";
 import { dateInTz, isValidTimeZone } from "@/lib/time";
 import { isDevice } from "@/lib/devices";
 
@@ -52,11 +54,20 @@ export async function POST(req: Request) {
   }
 
   const today = dateInTz(new Date(), timezone);
-  let reading = null;
-  try {
-    reading = await readScreenshot({ base64: bytes.toString("base64"), mediaType: type }, today);
-  } catch (err) {
-    console.error("readScreenshot failed", err);
+  // Free OCR first; only images it isn't sure about go to the paid AI.
+  let reading: Reading | null = null;
+  let readBy: "ocr" | "ai" | "none" = "none";
+  const free = env.ocrFirst() ? await readWithOcr(bytes) : null;
+  if (free) {
+    reading = free.reading;
+    readBy = "ocr";
+  } else {
+    try {
+      reading = await readScreenshot({ base64: bytes.toString("base64"), mediaType: type }, today);
+      readBy = reading ? "ai" : "none";
+    } catch (err) {
+      console.error("readScreenshot failed", err);
+    }
   }
 
   const { data: draft, error } = await db
@@ -67,7 +78,7 @@ export async function POST(req: Request) {
       guest_ip_hash: ip,
       image_path: path,
       image_hash: hash,
-      ai_raw: reading,
+      ai_raw: reading ? { ...reading, read_by: readBy } : null,
       ai_confidence: reading?.confidence ?? null,
       device: reading && isDevice(reading.device) ? reading.device : null,
       score: reading?.score ?? null,

@@ -22,9 +22,9 @@ export type Reading = z.infer<typeof Reading>;
 const SYSTEM = `You read sleep results for a sleep score leaderboard. Images are either app screenshots or phone-camera photos of a watch face; both are valid.
 Report exactly what is visible; never guess a number that isn't shown.
 Watch photos may be blurry, angled or have glare: read the score if it is legible, and lower confidence if any digit is uncertain.
-Device hints: Oura shows "Sleep" with a score out of 100 and contributor bars. WHOOP shows "Sleep Performance" as a percentage.
+Device hints: Oura shows "Sleep" with a score out of 100 and a "Contributors" list (Total sleep, Efficiency, Restfulness, REM, Deep, Latency, Timing). WHOOP shows "Sleep Performance" as a percentage.
 Garmin Connect and Garmin watches show "Sleep Score" with a quality word (Excellent/Good/Fair/Poor), often with duration. Apple Health/Watch shows a Sleep Score out of 100.
-Fitbit shows "Sleep score" out of 100. If the image is not one of these, set device to "unknown".
+Fitbit shows a sleep score in a ring (often purple, sometimes with a moon character) and three cards scored out of 50/25/25: "Time Asleep", "Deep and REM", "Restoration". Those three cards mean Fitbit, not Oura. If the image is not one of these, set device to "unknown".
 For relative dates ("Today", "Last night") set date to null and copy the text into date_label.
 The reference date for resolving weekday-only labels is given in the user message.`;
 

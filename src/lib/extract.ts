@@ -27,9 +27,12 @@ Fitbit shows "Sleep score" out of 100. If the image is not one of these, set dev
 For relative dates ("Today", "Last night") set date to null and copy the text into date_label.
 The reference date for resolving weekday-only labels is given in the user message.`;
 
-const client = new Anthropic();
+let client: Anthropic | null = null;
 
 export async function readScreenshot(image: { base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" }, userToday: string): Promise<Reading | null> {
+  // No key yet: skip the AI; the user types the score and it goes to review.
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  client ??= new Anthropic();
   const response = await client.beta.messages.parse({
     model: env.visionModel(),
     max_tokens: 2000,

@@ -13,7 +13,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ user
     <main>
       <PageHeader eyebrow="Sleeper" title={`@${p.username}`} sub={`${stats.streak}-night streak · best ${stats.longest}`} />
       <Page>
-        {stats.badges.length > 0 && <div className="flex flex-wrap gap-2 px-1">{stats.badges.map((b) => <span key={b} className="chip bg-white">{b}</span>)}</div>}
+        {stats.badges.length > 0 && <div className="flex flex-wrap gap-2 px-1">{stats.badges.map((b) => <span key={b} className="chip bg-surface">{b}</span>)}</div>}
         {stats.titles.length > 0 && (
           <div className="card">
             <p className="eyebrow">Hall of fame</p>

@@ -4,7 +4,8 @@ import { requireProfile } from "@/lib/supabase/server";
 import { profileStats } from "@/lib/profile";
 import { dateInTz } from "@/lib/time";
 import { DEVICE_INFO, type Device } from "@/lib/devices";
-import { deleteAccount, setFeatureOptIn, signOut } from "./actions";
+import { cookies } from "next/headers";
+import { deleteAccount, setFeatureOptIn, setTheme, signOut } from "./actions";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -12,6 +13,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
   const me = await requireProfile("/me");
   const stats = await profileStats(me.id, dateInTz(new Date(), me.timezone));
   const { error } = await searchParams;
+  const theme = (await cookies()).get("theme")?.value ?? "system";
   return (
     <main>
       <PageHeader eyebrow="Your profile" title={`@${me.username}`}>
@@ -21,7 +23,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
         </div>
       </PageHeader>
       <Page>
-        {stats.badges.length > 0 && <div className="flex flex-wrap gap-2 px-1">{stats.badges.map((b) => <span key={b} className="chip bg-white">{b}</span>)}</div>}
+        {stats.badges.length > 0 && <div className="flex flex-wrap gap-2 px-1">{stats.badges.map((b) => <span key={b} className="chip bg-surface">{b}</span>)}</div>}
         {me.is_admin && <Link href="/admin" className="btn-secondary w-full">Admin</Link>}
 
         <section className="card p-2">
@@ -39,6 +41,16 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
 
         <section className="card space-y-3">
           <p className="eyebrow">Settings</p>
+          <div className="flex items-center justify-between rounded-2xl bg-paper px-4 py-2.5">
+            <span className="text-[15px]">Appearance</span>
+            <div className="segmented">
+              {(["system", "light", "dark"] as const).map((t) => (
+                <form key={t} action={setTheme.bind(null, t)}>
+                  <button className={`segment px-3 py-1.5 ${theme === t ? "segment-active" : ""}`}>{t === "system" ? "Auto" : t === "light" ? "Light" : "Dark"}</button>
+                </form>
+              ))}
+            </div>
+          </div>
           <form action={setFeatureOptIn.bind(null, !me.feature_opt_in)}>
             <button className="flex w-full items-center justify-between rounded-2xl bg-paper px-4 py-3.5 text-left text-[15px]">
               <span>Feature me in SleepScores posts</span>

@@ -105,7 +105,7 @@ export function SubmitFlow({ file, guest, onReset }: { file: File; guest: boolea
           <p className="mb-2 text-[13px] font-medium text-muted">Device</p>
           <div className="flex flex-wrap gap-2">
             {DEVICES.map((d) => (
-              <button key={d} onClick={() => setDevice(d)} className={`rounded-full border px-4 py-2 text-[14px] font-medium transition ${device === d ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft"}`}>
+              <button key={d} onClick={() => setDevice(d)} className={`rounded-full border px-4 py-2 text-[14px] font-medium transition ${device === d ? "border-ink bg-ink text-on-ink" : "border-line bg-surface text-ink-soft"}`}>
                 {DEVICE_INFO[d].name}
               </button>
             ))}
@@ -170,7 +170,7 @@ function Done({ id, status, preview, device, onReset }: { id: string; status: st
       </div>
       {status === "guest" && <Claim preview={preview} />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={card} alt="Your share card" className="w-full rounded-[28px] shadow-[0_12px_32px_-12px_rgba(11,22,51,0.25)]" />
+      <img src={card} alt="Your share card" className="w-full rounded-[28px] shadow-[var(--shadow-float)]" />
       <button onClick={share} className="btn-secondary w-full">Share to Stories</button>
       {status !== "guest" && <Link href="/today" className="btn w-full">See the leaderboard</Link>}
       {!standalone && (

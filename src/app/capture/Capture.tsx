@@ -69,10 +69,10 @@ export function Capture({ guest }: { guest: boolean }) {
   if (file && preview) {
     return (
       <main className="min-h-dvh bg-paper">
-        <div className="relative h-[38dvh] overflow-hidden bg-ink">
+        <div className="relative h-[38dvh] overflow-hidden bg-black">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt="" className="h-full w-full object-cover opacity-90" />
-          <button onClick={reset} className="absolute left-4 top-[max(16px,env(safe-area-inset-top))] rounded-full bg-white/90 px-4 py-2 text-[14px] font-medium text-ink backdrop-blur">
+          <button onClick={reset} className="absolute left-4 top-[max(16px,env(safe-area-inset-top))] rounded-full bg-surface/90 px-4 py-2 text-[14px] font-medium text-ink backdrop-blur">
             ← Retake
           </button>
         </div>
@@ -84,7 +84,7 @@ export function Capture({ guest }: { guest: boolean }) {
   }
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-ink text-white">
+    <main className="fixed inset-0 overflow-hidden bg-black text-white">
       <video ref={video} playsInline muted className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${cam === "live" ? "opacity-100" : "opacity-0"}`} />
 
       {cam !== "live" && (
@@ -106,12 +106,12 @@ export function Capture({ guest }: { guest: boolean }) {
         </div>
       )}
 
-      {cam === "live" && <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink/60 to-transparent" />}
-      {cam === "live" && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink/70 to-transparent" />}
+      {cam === "live" && <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />}
+      {cam === "live" && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/70 to-transparent" />}
       {/* Top bar */}
       <header className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-[max(16px,env(safe-area-inset-top))]">
         <span className={`font-serif text-[26px] ${cam === "live" ? "text-white drop-shadow" : "text-ink"}`}>SleepScores</span>
-        <Link href="/today" className={`rounded-full px-4 py-2 text-[14px] font-medium backdrop-blur ${cam === "live" ? "bg-white/20 text-white" : "bg-white/80 text-ink"}`}>
+        <Link href="/today" className={`rounded-full px-4 py-2 text-[14px] font-medium backdrop-blur ${cam === "live" ? "bg-white/20 text-white" : "bg-surface/80 text-ink"}`}>
           Leaderboard
         </Link>
       </header>
@@ -120,7 +120,7 @@ export function Capture({ guest }: { guest: boolean }) {
         <>
           {/* Framing guide */}
           <div className="pointer-events-none absolute inset-x-10 top-[22%] bottom-[30%] rounded-[36px] border-2 border-white/80" />
-          <p className="absolute inset-x-0 top-[calc(22%-48px)] flex justify-center"><span className="rounded-full bg-ink/60 px-4 py-1.5 text-[14px] text-white backdrop-blur">Fit your sleep score in the frame</span></p>
+          <p className="absolute inset-x-0 top-[calc(22%-48px)] flex justify-center"><span className="rounded-full bg-black/50 px-4 py-1.5 text-[14px] text-white backdrop-blur">Fit your sleep score in the frame</span></p>
 
           {/* Controls */}
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-8 pb-[max(28px,env(safe-area-inset-bottom))]">

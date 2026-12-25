@@ -9,13 +9,66 @@
   --color-paper: #f4f6f9;
   --color-mist: #e8eef6;
   --color-dawn: #f6e7d8;
+  --color-surface: #ffffff;
+  --color-on-ink: #ffffff;
   --color-good: #1f7a4d;
   --color-warn: #b45309;
   --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
-:root { color-scheme: light; }
+/* Dark mode: a calm night sky. Follows the phone unless the user picks Light or Dark (data-theme on <html>). */
+:root {
+  color-scheme: light;
+  --shadow-card: 0 1px 2px rgba(11, 22, 51, 0.04), 0 12px 32px -12px rgba(11, 22, 51, 0.12);
+  --shadow-float: 0 12px 40px -12px rgba(11, 22, 51, 0.25);
+  --sky-a: rgba(246, 231, 216, 0.9);
+  --sky-b: rgba(255, 255, 255, 0.9);
+  --sky-top: #dfe7f2;
+  --sky-mid: #eef2f7;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #e9edf6;
+  --color-ink-soft: #b9c1d4;
+  --color-muted: #8690a8;
+  --color-line: #232c44;
+  --color-paper: #070b16;
+  --color-mist: #1a2238;
+  --color-dawn: #2a2440;
+  --color-surface: #10172a;
+  --color-on-ink: #0b1220;
+  --color-good: #4ade80;
+  --color-warn: #fbbf24;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 16px 48px -12px rgba(0, 0, 0, 0.7);
+  --sky-a: rgba(120, 110, 200, 0.28);
+  --sky-b: rgba(80, 120, 200, 0.18);
+  --sky-top: #0c1430;
+  --sky-mid: #0a1022;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-ink: #e9edf6;
+    --color-ink-soft: #b9c1d4;
+    --color-muted: #8690a8;
+    --color-line: #232c44;
+    --color-paper: #070b16;
+    --color-mist: #1a2238;
+    --color-dawn: #2a2440;
+    --color-surface: #10172a;
+    --color-on-ink: #0b1220;
+    --color-good: #4ade80;
+    --color-warn: #fbbf24;
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+    --shadow-float: 0 16px 48px -12px rgba(0, 0, 0, 0.7);
+    --sky-a: rgba(120, 110, 200, 0.28);
+    --sky-b: rgba(80, 120, 200, 0.18);
+    --sky-top: #0c1430;
+    --sky-mid: #0a1022;
+  }
+}
 html { -webkit-tap-highlight-color: transparent; }
 body {
   background: var(--color-paper);
@@ -28,18 +81,18 @@ body {
   /* Soft dawn sky used behind page headers */
   .sky {
     background:
-      radial-gradient(120% 80% at 80% 0%, rgba(246, 231, 216, 0.9) 0%, rgba(246, 231, 216, 0) 55%),
-      radial-gradient(90% 70% at 10% 10%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 60%),
-      linear-gradient(180deg, #dfe7f2 0%, #eef2f7 70%, var(--color-paper) 100%);
+      radial-gradient(120% 80% at 80% 0%, var(--sky-a) 0%, transparent 55%),
+      radial-gradient(90% 70% at 10% 10%, var(--sky-b) 0%, transparent 60%),
+      linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 70%, var(--color-paper) 100%);
   }
   .display { @apply font-serif font-normal tracking-[-0.02em] leading-[0.95]; }
   .eyebrow { @apply text-[13px] font-medium uppercase tracking-[0.12em] text-muted; }
-  .card { @apply rounded-[28px] bg-white p-5 shadow-[0_1px_2px_rgba(11,22,51,0.04),0_12px_32px_-12px_rgba(11,22,51,0.12)]; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-[15px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40; }
-  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition active:scale-[0.98]; }
-  .input { @apply rounded-2xl border border-line bg-white px-4 py-3.5 text-[16px] text-ink outline-none placeholder:text-muted/70 focus:border-ink/40 focus:ring-4 focus:ring-ink/5; }
+  .card { @apply rounded-[28px] bg-surface p-5 shadow-[var(--shadow-card)]; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-[15px] font-semibold text-on-ink transition active:scale-[0.98] disabled:opacity-40; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 py-3.5 text-[15px] font-semibold text-ink transition active:scale-[0.98]; }
+  .input { @apply rounded-2xl border border-line bg-surface px-4 py-3.5 text-[16px] text-ink outline-none placeholder:text-muted/70 focus:border-ink/40 focus:ring-4 focus:ring-ink/5; }
   .segmented { @apply flex gap-1 overflow-x-auto rounded-full bg-mist p-1 [scrollbar-width:none]; }
   .segment { @apply whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium text-ink-soft transition; }
-  .segment-active { @apply bg-white text-ink shadow-[0_1px_3px_rgba(11,22,51,0.12)]; }
+  .segment-active { @apply bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.15)]; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full bg-mist px-3 py-1.5 text-[13px] font-medium text-ink-soft; }
 }

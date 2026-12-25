@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { Nav } from "@/components/Nav";
@@ -13,11 +14,21 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "SleepScores", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { themeColor: "#f4f6f9", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#070b16" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // "light" | "dark" pins the theme; anything else follows the phone's setting.
+  const theme = (await cookies()).get("theme")?.value;
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`} data-theme={theme === "light" || theme === "dark" ? theme : undefined}>
       <body className="min-h-dvh pb-28">
         {children}
         <Nav />

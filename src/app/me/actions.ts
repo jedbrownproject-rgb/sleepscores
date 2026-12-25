@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireProfile, supabaseAdmin, supabaseUser } from "@/lib/supabase/server";
@@ -24,4 +25,11 @@ export async function deleteAccount(form: FormData) {
   await db.auth.admin.deleteUser(me.id);
   await (await supabaseUser()).auth.signOut();
   redirect("/");
+}
+
+export async function setTheme(theme: "light" | "dark" | "system") {
+  const store = await cookies();
+  if (theme === "system") store.delete("theme");
+  else store.set("theme", theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
 }

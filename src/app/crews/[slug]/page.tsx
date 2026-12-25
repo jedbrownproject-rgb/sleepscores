@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Rows } from "@/components/Board";
+import { Page, PageHeader, Rows } from "@/components/Board";
 import { DEVICE_INFO } from "@/lib/devices";
 import { crewMemberIds, weeklyBoard } from "@/lib/data";
 import { MIN_NIGHTS } from "@/lib/scoring";
@@ -22,11 +22,11 @@ export default async function CrewPage({ params }: { params: Promise<{ slug: str
   const invite = `${env.siteUrl()}/join/${crew.invite_code}`;
 
   return (
-    <main className="mx-auto max-w-md px-5 py-8">
-      <h1 className="text-3xl font-black">{crew.name}</h1>
-      <p className="mt-1 text-zinc-400">This week · {members.length} members</p>
-      <CopyLink url={invite} />
-      <div className="mt-4">
+    <main>
+      <PageHeader eyebrow={`This week · ${members.length} members`} title={crew.name}>
+        <CopyLink url={invite} />
+      </PageHeader>
+      <Page>
         <Rows
           highlight={me.username}
           rows={rows.map((r) => ({
@@ -34,14 +34,15 @@ export default async function CrewPage({ params }: { params: Promise<{ slug: str
             rank: r.rank,
             name: r.username,
             value: r.average.toFixed(1),
-            sub: `${DEVICE_INFO[r.device].name} · ${r.qualified ? `${r.nights} nights` : `${r.nights}/${MIN_NIGHTS}`}`,
+            sub: `${DEVICE_INFO[r.device].name} · ${r.qualified ? `${r.nights} nights` : `${r.nights} of ${MIN_NIGHTS}`}`,
           }))}
+          empty="Nobody in this crew has posted yet this week."
         />
-      </div>
-      <p className="mt-3 text-xs text-zinc-500">Just for fun: devices score sleep differently, so a crew board mixes apples and Ouras.</p>
-      {crew.owner_id !== me.id && (
-        <form action={leaveCrew.bind(null, crew.id)} className="mt-8"><button className="text-sm text-zinc-500 underline">Leave crew</button></form>
-      )}
+        <p className="px-4 pt-2 text-center text-[13px] text-muted">Just for fun: every device scores sleep a little differently.</p>
+        {crew.owner_id !== me.id && (
+          <form action={leaveCrew.bind(null, crew.id)} className="pt-4 text-center"><button className="text-[14px] text-muted underline-offset-4 hover:underline">Leave crew</button></form>
+        )}
+      </Page>
     </main>
   );
 }

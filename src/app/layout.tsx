@@ -1,26 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
+import { Nav } from "@/components/Nav";
 import "./globals.css";
 
+const serif = localFont({ src: "../assets/fonts/InstrumentSerif-Regular.ttf", variable: "--font-instrument-serif", display: "swap" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "SleepScores — who slept best?",
-  description: "A free daily sleep score competition. Upload your Oura, WHOOP, Garmin, Apple or Fitbit score and see where you rank.",
+  title: "SleepScores: who slept best?",
+  description: "A free daily sleep score competition. Snap your Oura, WHOOP, Garmin, Apple or Fitbit score and see where you rank.",
   manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "SleepScores", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { themeColor: "#09090b" };
+export const viewport: Viewport = { themeColor: "#f4f6f9", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh pb-20">
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+      <body className="min-h-dvh pb-28">
         {children}
-        <nav className="fixed inset-x-0 bottom-0 flex justify-around border-t border-zinc-800 bg-zinc-950/95 py-3 text-sm backdrop-blur">
-          <Link href="/">Today</Link>
-          <Link href="/week">Week</Link>
-          <Link href="/upload" className="font-bold text-lime-400">＋ Upload</Link>
-          <Link href="/crews">Crews</Link>
-          <Link href="/me">Me</Link>
-        </nav>
+        <Nav />
       </body>
     </html>
   );

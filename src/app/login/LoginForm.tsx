@@ -19,15 +19,16 @@ export function LoginForm({ next }: { next: string }) {
     else setSent(true);
   }
 
-  if (sent) return <p className="mt-8 rounded-xl bg-zinc-900 p-4">Check your email for a sign-in link.</p>;
+  if (sent) return <p className="card mt-8 text-[16px]">Check your email. We&apos;ve sent you a sign-in link.</p>;
   return (
-    <div className="mt-8 space-y-4">
-      <button onClick={google} className="btn w-full">Continue with Google</button>
+    <div className="mt-10 space-y-3">
+      <button onClick={google} className="btn-secondary w-full">Continue with Google</button>
+      <div className="flex items-center gap-3 py-2 text-[13px] text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
       <form onSubmit={magic} className="space-y-3">
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="input w-full" />
-        <button className="btn-secondary w-full">Email me a link</button>
+        <button className="btn w-full">Email me a link</button>
       </form>
-      {error && <p className="text-red-400">{error}</p>}
+      {error && <p className="text-[14px] text-red-600">{error}</p>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { DEVICES, DEVICE_INFO, type Device } from "@/lib/devices";
 import { dailyBoard } from "@/lib/data";
-import { Frame, SQUARE, TopList } from "@/lib/graphics";
+import { Frame, fonts, MUTED, SQUARE, TopList } from "@/lib/graphics";
 import { dateInTz, LOCK_TZ } from "@/lib/time";
 import { featureableUserIds } from "@/lib/social";
 
@@ -16,11 +16,11 @@ export async function GET(req: Request) {
   return new ImageResponse(
     (
       <Frame>
-        <div style={{ display: "flex", fontSize: 84, fontWeight: 900 }}>Who slept best?</div>
-        <div style={{ display: "flex", fontSize: 44, color: "#a1a1aa", marginBottom: 48 }}>{DEVICE_INFO[device].name} · {date}</div>
+        <div style={{ display: "flex", fontSize: 32, letterSpacing: 4, textTransform: "uppercase", color: MUTED }}>{DEVICE_INFO[device].name} · {date}</div>
+        <div style={{ display: "flex", fontFamily: "Serif", fontSize: 128, lineHeight: 1, margin: "16px 0 56px", letterSpacing: -3 }}>Who slept best?</div>
         <TopList rows={board.map((b) => ({ name: ok.has(b.userId) ? `@${b.username}` : "Anonymous sleeper", value: String(b.score) }))} />
       </Frame>
     ),
-    SQUARE,
+    { ...SQUARE, fonts: await fonts() },
   );
 }

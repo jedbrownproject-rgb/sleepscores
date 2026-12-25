@@ -10,5 +10,5 @@ export function CopyLink({ url }: { url: string }) {
       setCopied(true);
     }
   }
-  return <button onClick={go} className="btn-secondary mt-4 w-full">{copied ? "Link copied ✓" : "Invite mates"}</button>;
+  return <button onClick={go} className="btn mt-6 w-full">{copied ? "Link copied" : "Invite your mates"}</button>;
 }

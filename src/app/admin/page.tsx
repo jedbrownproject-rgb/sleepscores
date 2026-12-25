@@ -26,9 +26,10 @@ export default async function Admin() {
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
-      <h1 className="text-3xl font-black">Admin</h1>
+      <p className="font-serif text-[22px]">SleepScores</p>
+      <h1 className="display mt-6 text-[48px]">Admin</h1>
 
-      <h2 className="mt-8 text-xl font-bold">Review queue ({queue?.length ?? 0})</h2>
+      <h2 className="display mt-10 text-[30px]">Review queue ({queue?.length ?? 0})</h2>
       <div className="mt-3 space-y-4">
         {(queue ?? []).map((q) => {
           const user = names.get(q.user_id as string) ?? "guest";
@@ -39,17 +40,17 @@ export default async function Admin() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={signed.get(q.image_path)} alt="" className="w-32 rounded-lg object-cover" />
               ) : (
-                <div className="flex w-32 items-center justify-center rounded-lg bg-zinc-800 text-xs text-zinc-500">image deleted</div>
+                <div className="flex w-32 items-center justify-center rounded-2xl bg-mist text-xs text-muted">image deleted</div>
               )}
               <div className="flex-1 text-sm">
                 <p className="text-lg font-bold">@{user} · {q.device ? DEVICE_INFO[q.device as Device].name : "?"} · {q.score}</p>
-                <p className="text-zinc-400">Night of {q.wake_date}</p>
-                <p className="text-zinc-400">AI read: {ai ? `${ai.device} ${ai.score ?? "?"} (confidence ${ai.confidence})` : "nothing"}</p>
-                {ai?.notes && <p className="text-zinc-400">“{ai.notes}”</p>}
-                {(q.flags as string[]).length > 0 && <p className="text-amber-400">⚠ {(q.flags as string[]).join(", ")}</p>}
+                <p className="text-muted">Night of {q.wake_date}</p>
+                <p className="text-muted">AI read: {ai ? `${ai.device} ${ai.score ?? "?"} (confidence ${ai.confidence})` : "nothing"}</p>
+                {ai?.notes && <p className="text-muted">“{ai.notes}”</p>}
+                {(q.flags as string[]).length > 0 && <p className="text-warn">⚠ {(q.flags as string[]).join(", ")}</p>}
                 <div className="mt-3 flex gap-2">
-                  <form action={reviewSubmission.bind(null, q.id, "approved")}><button className="btn py-2">Approve</button></form>
-                  <form action={reviewSubmission.bind(null, q.id, "rejected")}><button className="btn-secondary py-2">Reject</button></form>
+                  <form action={reviewSubmission.bind(null, q.id, "approved")}><button className="btn py-2.5">Approve</button></form>
+                  <form action={reviewSubmission.bind(null, q.id, "rejected")}><button className="btn-secondary py-2.5">Reject</button></form>
                 </div>
               </div>
             </div>
@@ -57,23 +58,23 @@ export default async function Admin() {
         })}
       </div>
 
-      <h2 className="mt-10 text-xl font-bold">Social posts</h2>
-      <p className="text-sm text-zinc-400">Save the images and copy the caption, post them, then mark them posted. Auto-posting comes once the accounts are connected.</p>
+      <h2 className="display mt-10 text-[30px]">Social posts</h2>
+      <p className="text-sm text-muted">Save the images and copy the caption, post them, then mark them posted. Auto-posting comes once the accounts are connected.</p>
       <div className="mt-3 space-y-4">
         {(posts ?? []).map((p) => (
           <div key={p.id} className="card space-y-3">
-            <p className="font-bold">{p.kind} · {p.for_date} · <span className="text-zinc-400">{p.status}</span></p>
+            <p className="font-bold">{p.kind} · {p.for_date} · <span className="text-muted">{p.status}</span></p>
             <div className="flex gap-2 overflow-x-auto">
               {(p.image_url as string).split("\n").map((u) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <a key={u} href={u} target="_blank"><img src={u} alt="" className="h-48 rounded-lg" /></a>
               ))}
             </div>
-            <pre className="whitespace-pre-wrap rounded-lg bg-zinc-950 p-3 text-sm">{p.caption}</pre>
+            <pre className="whitespace-pre-wrap rounded-lg bg-paper p-3 text-sm">{p.caption}</pre>
             <div className="flex gap-2">
-              {p.status === "draft" && <form action={setPostStatus.bind(null, p.id, "approved")}><button className="btn py-2">Approve</button></form>}
-              <form action={setPostStatus.bind(null, p.id, "posted")}><button className="btn-secondary py-2">Mark posted</button></form>
-              <form action={setPostStatus.bind(null, p.id, "skipped")}><button className="btn-secondary py-2">Skip</button></form>
+              {p.status === "draft" && <form action={setPostStatus.bind(null, p.id, "approved")}><button className="btn py-2.5">Approve</button></form>}
+              <form action={setPostStatus.bind(null, p.id, "posted")}><button className="btn-secondary py-2.5">Mark posted</button></form>
+              <form action={setPostStatus.bind(null, p.id, "skipped")}><button className="btn-secondary py-2.5">Skip</button></form>
             </div>
           </div>
         ))}

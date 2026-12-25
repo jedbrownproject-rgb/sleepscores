@@ -16,7 +16,7 @@ export function judge(reading: Reading | null, input: Confirmed, opts: { tz: str
   const flags: string[] = [];
   if (!reading) flags.push("ai_unreadable");
   else {
-    if (!reading.is_sleep_screenshot) flags.push("not_sleep_screenshot");
+    if (!reading.shows_sleep_result) flags.push("no_sleep_result");
     if (reading.confidence < opts.minConfidence) flags.push("low_confidence");
     if (reading.edit_suspicion) flags.push("edit_suspicion");
     if (reading.device !== input.device) flags.push("device_changed");

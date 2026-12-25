@@ -7,7 +7,7 @@ import { env } from "./env";
 
 // What the AI returns. The AI only *reads*; all judging happens in code.
 export const Reading = z.object({
-  is_sleep_screenshot: z.boolean().describe("True only if this is a sleep-tracking app screen or a watch face showing a sleep result."),
+  shows_sleep_result: z.boolean().describe("True if the image shows a sleep result: an app screenshot OR a photo of a watch/phone screen showing a sleep score. False only if no sleep score is shown at all."),
   device: z.enum([...DEVICES, "unknown"]).describe("Which app or device produced it."),
   score: z.number().int().nullable().describe("The headline sleep score (0-100). For WHOOP, the Sleep Performance percentage. Null if not visible."),
   date: z.string().nullable().describe("The night/wake-up date shown, as YYYY-MM-DD, or null if no date is visible or it only says e.g. 'Today'."),
@@ -19,10 +19,11 @@ export const Reading = z.object({
 });
 export type Reading = z.infer<typeof Reading>;
 
-const SYSTEM = `You read sleep-tracker screenshots for a sleep score leaderboard.
+const SYSTEM = `You read sleep results for a sleep score leaderboard. Images are either app screenshots or phone-camera photos of a watch face; both are valid.
 Report exactly what is visible; never guess a number that isn't shown.
+Watch photos may be blurry, angled or have glare: read the score if it is legible, and lower confidence if any digit is uncertain.
 Device hints: Oura shows "Sleep" with a score out of 100 and contributor bars. WHOOP shows "Sleep Performance" as a percentage.
-Garmin Connect shows "Sleep Score" with a quality word (Excellent/Good/Fair/Poor). Apple Health/Watch shows a Sleep Score out of 100.
+Garmin Connect and Garmin watches show "Sleep Score" with a quality word (Excellent/Good/Fair/Poor), often with duration. Apple Health/Watch shows a Sleep Score out of 100.
 Fitbit shows "Sleep score" out of 100. If the image is not one of these, set device to "unknown".
 For relative dates ("Today", "Last night") set date to null and copy the text into date_label.
 The reference date for resolving weekday-only labels is given in the user message.`;

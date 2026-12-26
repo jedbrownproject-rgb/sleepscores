@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { Connections } from "./Connections";
 import { deleteAccount, joinProWaitlist, setFeatureOptIn, setTheme, signOut } from "./actions";
 import { supabaseAdmin } from "@/lib/supabase/server";
+import { features } from "@/lib/features";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -30,7 +31,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
 
         <Connections userId={me.id} notice={connect} />
 
-        <ProCard userId={me.id} />
+        {features.pro && <ProCard userId={me.id} />}
 
         <section className="card p-2">
           <p className="eyebrow px-3 pb-1 pt-3">Your nights</p>

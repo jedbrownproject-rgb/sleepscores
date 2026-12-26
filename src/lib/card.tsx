@@ -10,11 +10,13 @@ import { dailyBoard, userStreak } from "./data";
 import { previewRank } from "./guest";
 import { supabaseAdmin } from "./supabase/server";
 import { addDays } from "./time";
+import type { Outcome } from "./versusLogic";
 
 export type CardStyle = "night" | "dawn" | "sticker" | "vs";
 export const CARD_STYLES: CardStyle[] = ["night", "dawn", "sticker", "vs"];
 
 export type CardData = {
+  userId: string;
   username: string | null;
   device: Device;
   score: number;
@@ -53,7 +55,7 @@ export async function loadCard(submissionId: string, viewerId: string | null): P
   const week = Array.from({ length: 7 }, (_, i) => byDate.get(addDays(from, i)) ?? null);
   const weekLabels = Array.from({ length: 7 }, (_, i) => "SMTWTFS"[new Date(addDays(from, i) + "T12:00:00Z").getUTCDay()]);
 
-  return { username: owner?.username ?? null, device, score: s.score, rank, total, better, streak: await userStreak(s.user_id, s.wake_date), week, weekLabels, wakeDate: s.wake_date };
+  return { userId: s.user_id as string, username: owner?.username ?? null, device, score: s.score, rank, total, better, streak: await userStreak(s.user_id, s.wake_date), week, weekLabels, wakeDate: s.wake_date };
 }
 
 type Palette = { bg: string; ink: string; muted: string; panel: string; line: string; ringTrack: string; ring: string; bar: string; barToday: string };
@@ -158,14 +160,17 @@ export function StickerCard({ d }: { d: CardData }) {
 }
 
 /** Head-to-head: "Me 82 vs @sam 87". Story size, night palette. */
-export function VersusCard({ d, rival }: { d: CardData; rival: { username: string; score: number } }) {
+export function VersusCard({ d, rival, outcome }: { d: CardData; rival: { username: string; score: number; device: Device }; outcome: Outcome }) {
   const p = NIGHT;
-  const win = d.score > rival.score;
-  const tie = d.score === rival.score;
+  const win = outcome.result === "win";
+  const tie = outcome.result === "draw";
+  const sub = (delta: number | null, dev: Device) => (outcome.mode === "same" ? "" : `${DEVICE_INFO[dev].name}${delta !== null ? ` · ${delta >= 0 ? "+" : ""}${delta} vs avg` : ""}`);
   const col = (label: string, score: number, lead: boolean) => (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
       <div style={{ display: "flex", fontFamily: "Serif", fontSize: 260, lineHeight: 0.9, color: lead ? p.ink : p.muted, letterSpacing: -8 }}>{score}</div>
-      <div style={{ display: "flex", fontSize: 34, color: p.muted, marginTop: 18 }}>{label}</div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 34, color: p.muted, marginTop: 18 }}>
+        {label.split("\n").map((l, i) => <div key={i} style={{ display: "flex", fontSize: i ? 26 : 34 }}>{l}</div>)}
+      </div>
     </div>
   );
   return (
@@ -173,11 +178,11 @@ export function VersusCard({ d, rival }: { d: CardData; rival: { username: strin
       <div style={{ display: "flex", fontFamily: "Serif", fontSize: 60 }}>SleepScores</div>
       <div style={{ display: "flex", marginTop: 14, fontSize: 26, letterSpacing: 6, textTransform: "uppercase", color: p.muted }}>Head to head · {DEVICE_INFO[d.device].name}</div>
       <div style={{ display: "flex", alignItems: "center", width: "100%", marginTop: 150 }}>
-        {col(d.username ? `@${d.username}` : "Me", d.score, win || tie)}
+        {col(`${d.username ? `@${d.username}` : "Me"}${sub(outcome.myDelta, d.device) ? `\n${sub(outcome.myDelta, d.device)}` : ""}`, d.score, win || tie)}
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: 64, color: p.muted, margin: "0 10px 60px" }}>vs</div>
-        {col(`@${rival.username}`, rival.score, !win || tie)}
+        {col(`@${rival.username}${sub(outcome.theirDelta, rival.device) ? `\n${sub(outcome.theirDelta, rival.device)}` : ""}`, rival.score, !win || tie)}
       </div>
-      <div style={{ display: "flex", fontFamily: "Serif", fontSize: 96, marginTop: 120, letterSpacing: -1 }}>{tie ? "Dead heat" : win ? "I win 🏆" : "Rematch tonight"}</div>
+      <div style={{ display: "flex", fontFamily: "Serif", fontSize: 96, marginTop: 120, letterSpacing: -1 }}>{outcome.mode === "scales" ? "Different scales. Draw? 🤝" : tie ? "Dead heat" : outcome.mode === "form" ? "I beat my average more 🏆" : "I win 🏆"}</div>
       <div style={{ display: "flex", marginTop: "auto", fontSize: 32, background: p.panel, border: `2px solid ${p.line}`, borderRadius: 999, padding: "22px 44px" }}>
         Think you slept better? Prove it.
       </div>

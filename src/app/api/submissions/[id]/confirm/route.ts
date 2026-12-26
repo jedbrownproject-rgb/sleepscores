@@ -3,6 +3,7 @@ import { z } from "zod";
 import { currentProfile, currentUser, supabaseAdmin } from "@/lib/supabase/server";
 import { previewRank } from "@/lib/guest";
 import { challengeTarget } from "@/lib/challenge";
+import { versusOutcome } from "@/lib/versus";
 import { judge } from "@/lib/judge";
 import { DEVICES } from "@/lib/devices";
 import { env } from "@/lib/env";
@@ -66,7 +67,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (input.vs && input.vs !== profile?.username) {
     const t = await challengeTarget(input.vs);
     if (t) {
-      versus = { username: t.username, score: t.score, device: t.device };
+      const outcome = await versusOutcome({ userId: user.id, score: input.score, device: input.device, wakeDate: input.wakeDate }, t);
+      versus = { username: t.username, score: t.score, device: t.device, outcome };
       await db.from("challenges").insert({ challenger_id: t.userId, challenger_score: t.score, challenger_device: t.device, responder_user_id: user.id, responder_submission_id: id }).then(() => {}, () => {});
     }
   }

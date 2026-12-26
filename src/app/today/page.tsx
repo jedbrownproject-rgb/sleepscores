@@ -6,6 +6,7 @@ import { addDays, dateInTz, LOCK_TZ } from "@/lib/time";
 import Link from "next/link";
 import { currentProfile, supabaseAdmin } from "@/lib/supabase/server";
 import { ouraEnabled } from "@/lib/oura";
+import { features } from "@/lib/features";
 
 function nice(date: string) {
   return new Date(date + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -19,7 +20,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const board = await dailyBoard(date, device);
   const { entries, names } = await approvedEntries({ fromDate: addDays(date, -1), toDate: date, device });
   const bounce = biggestBounceBack(entries, date);
-  const rough = await roughNightClub(date);
+  const rough = features.rough ? await roughNightClub(date) : [];
   let offerConnect = false;
   if (profile && ouraEnabled()) {
     const { count } = await supabaseAdmin().from("wearable_connections").select("user_id", { count: "exact", head: true }).eq("user_id", profile.id);

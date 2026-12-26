@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { features } from "@/lib/features";
 
 const items = [
   { href: "/today", label: "Today" },
   { href: "/week", label: "Week" },
   { href: "/", label: "Snap", primary: true },
-  { href: "/crews", label: "Crews" },
+  ...(features.crews ? [{ href: "/crews", label: "Crews" }] : []),
   { href: "/me", label: "Me" },
 ];
 

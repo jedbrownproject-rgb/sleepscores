@@ -6,7 +6,8 @@ import { dateInTz } from "@/lib/time";
 import { DEVICE_INFO, type Device } from "@/lib/devices";
 import { cookies } from "next/headers";
 import { Connections } from "./Connections";
-import { deleteAccount, setFeatureOptIn, setTheme, signOut } from "./actions";
+import { deleteAccount, joinProWaitlist, setFeatureOptIn, setTheme, signOut } from "./actions";
+import { supabaseAdmin } from "@/lib/supabase/server";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -28,6 +29,8 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
         {me.is_admin && <Link href="/admin" className="btn-secondary w-full">Admin</Link>}
 
         <Connections userId={me.id} notice={connect} />
+
+        <ProCard userId={me.id} />
 
         <section className="card p-2">
           <p className="eyebrow px-3 pb-1 pt-3">Your nights</p>
@@ -73,5 +76,21 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
         </section>
       </Page>
     </main>
+  );
+}
+
+async function ProCard({ userId }: { userId: string }) {
+  const { data } = await supabaseAdmin().from("profiles").select("pro_waitlist_at").eq("id", userId).maybeSingle();
+  const joined = !!data?.pro_waitlist_at;
+  return (
+    <section className="card space-y-3">
+      <p className="eyebrow">SleepScores Pro · coming soon</p>
+      <p className="text-[15px] text-ink-soft">Extra share-card designs, full history and trends, more streak freezes, multiple devices. The competition itself stays free, forever.</p>
+      {joined ? (
+        <p className="rounded-2xl bg-mist px-4 py-3 text-[14px]">You&apos;re on the list. Founding members get the best price.</p>
+      ) : (
+        <form action={joinProWaitlist}><button className="btn w-full">Join the Pro waitlist</button></form>
+      )}
+    </section>
   );
 }

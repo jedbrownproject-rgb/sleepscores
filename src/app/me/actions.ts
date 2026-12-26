@@ -47,3 +47,9 @@ export async function disconnect(provider: "oura") {
   if (provider === "oura") await disconnectOura(me.id);
   revalidatePath("/me");
 }
+
+export async function joinProWaitlist() {
+  const me = await requireProfile("/me");
+  await supabaseAdmin().from("profiles").update({ pro_waitlist_at: new Date().toISOString() }).eq("id", me.id).is("pro_waitlist_at", null);
+  revalidatePath("/me");
+}

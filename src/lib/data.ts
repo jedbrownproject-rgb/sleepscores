@@ -67,3 +67,18 @@ export async function usernames(ids: string[]): Promise<Map<string, string>> {
   }
   return out;
 }
+
+/** Opt-in Rough Night Club: people who ticked "Rough night", lowest score first. */
+export async function roughNightClub(date: string) {
+  const { data } = await supabaseAdmin()
+    .from("submissions")
+    .select("user_id, device, score")
+    .eq("status", "approved")
+    .eq("rough_night", true)
+    .eq("wake_date", date)
+    .order("score", { ascending: true })
+    .limit(10);
+  const rows = (data ?? []) as { user_id: string; device: Device; score: number }[];
+  const names = await usernames(rows.map((r) => r.user_id));
+  return rows.map((r) => ({ userId: r.user_id, device: r.device, score: r.score, username: names.get(r.user_id) ?? "?" }));
+}

@@ -7,17 +7,18 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Draft = { id: string; device: Device | null; score: number | null; wake_date: string };
 type Preview = { rank: number; total: number };
+type Versus = { username: string; score: number; device: Device } | null;
 type Stage =
   | { kind: "reading" }
   | { kind: "error"; message: string }
   | { kind: "confirm"; draft: Draft; confidence: number | null }
-  | { kind: "done"; id: string; status: string; preview: Preview }
+  | { kind: "done"; id: string; status: string; preview: Preview; versus: Versus }
   | { kind: "claim" };
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Upload → AI read → confirm → result. Starts as soon as it gets a file. */
-export function SubmitFlow({ file, guest, onReset }: { file: File; guest: boolean; onReset: () => void }) {
+export function SubmitFlow({ file, guest, onReset, vs, me }: { file: File; guest: boolean; onReset: () => void; vs?: string; me?: string }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "reading" });
   const [error, setError] = useState<string | null>(null);
@@ -65,12 +66,12 @@ export function SubmitFlow({ file, guest, onReset }: { file: File; guest: boolea
     const res = await fetch(`/api/submissions/${id}/confirm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ device, score: Number(score), wakeDate, roughNight: rough, tz: tz() }),
+      body: JSON.stringify({ device, score: Number(score), wakeDate, roughNight: rough, tz: tz(), vs }),
     });
     const json = await res.json();
     setBusy(false);
     if (!res.ok) return setError(json.error);
-    setStage({ kind: "done", id, status: json.status, preview: json.preview });
+    setStage({ kind: "done", id, status: json.status, preview: json.preview, versus: json.versus ?? null });
   }
 
   if (stage.kind === "reading")
@@ -131,7 +132,7 @@ export function SubmitFlow({ file, guest, onReset }: { file: File; guest: boolea
     );
   }
 
-  return <Done id={stage.id} status={stage.status} preview={stage.preview} device={device as Device} onReset={onReset} />;
+  return <Done id={stage.id} status={stage.status} preview={stage.preview} device={device as Device} onReset={onReset} versus={stage.versus} myScore={Number(score)} me={me} />;
 }
 
 function Claim({ preview }: { preview?: Preview }) {
@@ -147,22 +148,26 @@ function Claim({ preview }: { preview?: Preview }) {
 const noop = () => () => {};
 
 const STYLES = [
+  { id: "vs", label: "Vs" },
   { id: "night", label: "Night" },
   { id: "dawn", label: "Dawn" },
   { id: "sticker", label: "Sticker" },
 ] as const;
 
-function Done({ id, status, preview, device, onReset }: { id: string; status: string; preview: Preview; device: Device; onReset: () => void }) {
-  const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("night");
+function Done({ id, status, preview, device, onReset, versus, myScore, me }: { id: string; status: string; preview: Preview; device: Device; onReset: () => void; versus: Versus; myScore: number; me?: string }) {
+  const styles = STYLES.filter((s) => s.id !== "vs" || versus);
+  const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>(versus ? "vs" : "night");
   const [note, setNote] = useState<string | null>(null);
-  const card = `/api/card/${id}?style=${style}`;
+  const card = `/api/card/${id}?style=${style}${versus ? `&vs=${versus.username}` : ""}`;
+  const link = me ? `${location.origin}/c/${me}?ref=${me}&src=challenge` : `${location.origin}/?src=share`;
+  const shareText = versus ? `Me ${myScore} vs @${versus.username} ${versus.score}. Think you can beat ${myScore}? ${link}` : `I slept ${myScore}. Think you slept better? ${link}`;
   const standalone = useSyncExternalStore(noop, () => window.matchMedia("(display-mode: standalone)").matches, () => true);
   async function blob() {
     return (await fetch(card)).blob();
   }
   async function share() {
     const f = new File([await blob()], `sleepscores-${style}.png`, { type: "image/png" });
-    if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text: "Who slept best?" }).catch(() => {});
+    if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text: shareText }).catch(() => {});
     else window.open(card, "_blank");
   }
   async function copySticker() {
@@ -176,6 +181,17 @@ function Done({ id, status, preview, device, onReset }: { id: string; status: st
   }
   return (
     <div className="space-y-4 pb-8">
+      {versus && (
+        <div className="card text-center">
+          <p className="eyebrow">Challenge vs @{versus.username}</p>
+          <div className="mt-3 flex items-end justify-center gap-6">
+            <div><p className="display text-[64px] leading-none">{myScore}</p><p className="text-[13px] text-muted">You</p></div>
+            <p className="pb-6 text-muted">vs</p>
+            <div><p className="display text-[64px] leading-none text-muted">{versus.score}</p><p className="text-[13px] text-muted">@{versus.username}</p></div>
+          </div>
+          <p className="display mt-4 text-[32px]">{myScore > versus.score ? "You win 🏆" : myScore === versus.score ? "Dead heat" : `@${versus.username} wins this round`}</p>
+        </div>
+      )}
       <div className="card text-center">
         <p className="eyebrow">{DEVICE_INFO[device].name} · today</p>
         {status === "guest" ? (
@@ -193,7 +209,7 @@ function Done({ id, status, preview, device, onReset }: { id: string; status: st
         <div className="flex items-center justify-between">
           <p className="display text-[28px]">Share it</p>
           <div className="segmented">
-            {STYLES.map((s) => (
+            {styles.map((s) => (
               <button key={s.id} onClick={() => { setStyle(s.id); setNote(null); }} className={`segment px-3 py-1.5 ${style === s.id ? "segment-active" : ""}`}>{s.label}</button>
             ))}
           </div>
@@ -208,7 +224,11 @@ function Done({ id, status, preview, device, onReset }: { id: string; status: st
             <p className="text-center text-[13px] text-muted">{note ?? "Stickers have a clear background, so put them over your own photo: bed hair, coffee or sunrise."}</p>
           </>
         ) : (
-          <button onClick={share} className="btn w-full">Share to Stories</button>
+          <>
+            <button onClick={share} className="btn w-full">{versus ? "Send the result" : "Share & challenge friends"}</button>
+            <button onClick={() => navigator.clipboard.writeText(shareText).then(() => setNote("Challenge link copied. Paste it in your group chat."))} className="btn-secondary w-full">Copy challenge link</button>
+            {note && <p className="text-center text-[13px] text-muted">{note}</p>}
+          </>
         )}
       </div>
 

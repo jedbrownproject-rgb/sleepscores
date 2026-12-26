@@ -6,7 +6,7 @@ import { SubmitFlow } from "./SubmitFlow";
 type Cam = "starting" | "live" | "unavailable";
 
 /** Full-screen live camera with a shutter, plus "choose screenshot" for app users. */
-export function Capture({ guest }: { guest: boolean }) {
+export function Capture({ guest, vs, me }: { guest: boolean; vs?: string; me?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [cam, setCam] = useState<Cam>("starting");
@@ -77,7 +77,7 @@ export function Capture({ guest }: { guest: boolean }) {
           </button>
         </div>
         <div className="relative -mt-8 mx-auto max-w-md px-4">
-          <SubmitFlow file={file} guest={guest} onReset={reset} />
+          <SubmitFlow file={file} guest={guest} onReset={reset} vs={vs} me={me} />
         </div>
       </main>
     );
@@ -120,7 +120,7 @@ export function Capture({ guest }: { guest: boolean }) {
         <>
           {/* Framing guide */}
           <div className="pointer-events-none absolute inset-x-10 top-[22%] bottom-[30%] rounded-[36px] border-2 border-white/80" />
-          <p className="absolute inset-x-0 top-[calc(22%-48px)] flex justify-center"><span className="rounded-full bg-black/50 px-4 py-1.5 text-[14px] text-white backdrop-blur">Fit your sleep score in the frame</span></p>
+          <p className="absolute inset-x-0 top-[calc(22%-48px)] flex justify-center"><span className="rounded-full bg-black/50 px-4 py-1.5 text-[14px] text-white backdrop-blur">{vs ? `Challenge: beat @${vs}` : "Fit your sleep score in the frame"}</span></p>
 
           {/* Controls */}
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-8 pb-[max(28px,env(safe-area-inset-bottom))]">

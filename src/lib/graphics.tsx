@@ -21,7 +21,8 @@ export function fonts() {
 
 const SKY = "radial-gradient(120% 70% at 85% 0%, rgba(246,231,216,0.95) 0%, rgba(246,231,216,0) 60%), linear-gradient(180deg, #dbe4f1 0%, #eef2f7 60%, #f4f6f9 100%)";
 
-export function Frame({ children, footer = "sleepscores · who slept best?" }: { children: ReactNode; footer?: string }) {
+export function Frame({ children, footer }: { children: ReactNode; footer?: string }) {
+  footer ??= "sleepscores · who slept best?";
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", backgroundImage: SKY, color: INK, padding: 88, fontFamily: "Inter" }}>
       <div style={{ display: "flex", fontFamily: "Serif", fontSize: 52 }}>SleepScores</div>

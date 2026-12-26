@@ -18,6 +18,13 @@ export async function proxy(request: NextRequest) {
     },
   });
   await supabase.auth.getUser();
+  // Remember where a visitor first came from (bio link, challenge, crew) for signup attribution.
+  const q = request.nextUrl.searchParams;
+  const src = q.get("src") ?? q.get("utm_source");
+  const ref = q.get("ref");
+  if ((src || ref) && !request.cookies.get("ss_src")) {
+    response.cookies.set("ss_src", JSON.stringify({ src: src?.slice(0, 40) ?? null, ref: ref?.slice(0, 40) ?? null }), { maxAge: 60 * 60 * 24 * 30, path: "/", sameSite: "lax" });
+  }
   return response;
 }
 

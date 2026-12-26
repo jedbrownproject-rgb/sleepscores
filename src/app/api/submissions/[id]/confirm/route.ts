@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentProfile, currentUser, supabaseAdmin } from "@/lib/supabase/server";
 import { previewRank } from "@/lib/guest";
+import { challengeTarget } from "@/lib/challenge";
 import { judge } from "@/lib/judge";
 import { DEVICES } from "@/lib/devices";
 import { env } from "@/lib/env";
@@ -14,6 +15,7 @@ const Body = z.object({
   wakeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   roughNight: z.boolean().optional(),
   tz: z.string().optional(),
+  vs: z.string().regex(/^[a-z0-9_]{3,20}$/).optional(),
 });
 
 // Step 2: the user confirms (or corrects) what the AI read.
@@ -59,5 +61,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Couldn't save, please try again." }, { status: 500 });
   }
   const preview = await previewRank(input.device, input.wakeDate, input.score, user.id);
-  return NextResponse.json({ status: profile ? verdict.status : "guest", id, preview });
+  // Challenge accepted: record it (for measuring the viral loop) and return the head-to-head.
+  let versus = null;
+  if (input.vs && input.vs !== profile?.username) {
+    const t = await challengeTarget(input.vs);
+    if (t) {
+      versus = { username: t.username, score: t.score, device: t.device };
+      await db.from("challenges").insert({ challenger_id: t.userId, challenger_score: t.score, challenger_device: t.device, responder_user_id: user.id, responder_submission_id: id }).then(() => {}, () => {});
+    }
+  }
+  return NextResponse.json({ status: profile ? verdict.status : "guest", id, preview, versus });
 }

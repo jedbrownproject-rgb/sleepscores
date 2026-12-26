@@ -9,6 +9,7 @@ const serif = localFont({ src: "../assets/fonts/InstrumentSerif-Regular.ttf", va
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "SleepScores: who slept best?",
   description: "A free daily sleep score competition. Snap your Oura, WHOOP, Garmin, Apple or Fitbit score and see where you rank.",
   manifest: "/manifest.webmanifest",

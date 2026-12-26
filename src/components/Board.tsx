@@ -3,12 +3,13 @@ import type { ReactNode } from "react";
 import { DEVICES, DEVICE_INFO, type Device } from "@/lib/devices";
 
 /** Page header on the soft sky: small eyebrow, large serif title. */
-export function PageHeader({ eyebrow, title, sub, children }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ eyebrow, title, sub, children, accent }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; children?: ReactNode; accent?: string | null }) {
   return (
     <header className="sky -mb-6 px-5 pb-12 pt-[max(28px,env(safe-area-inset-top))]">
       <div className="mx-auto max-w-md">
         <Link href="/" className="font-serif text-[22px] text-ink">SleepScores</Link>
         <div className="mt-8">
+          {accent && <div className="mb-4 h-1.5 w-16 rounded-full" style={{ background: accent }} />}
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
           <h1 className="display mt-2 text-[52px]">{title}</h1>
           {sub && <p className="mt-3 text-[16px] text-ink-soft">{sub}</p>}

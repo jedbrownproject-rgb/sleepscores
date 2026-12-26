@@ -23,8 +23,8 @@ export async function createCrew(_: CrewState, form: FormData): Promise<CrewStat
   redirect(`/crews/${data.slug}`);
 }
 
-export async function joinCrew(code: string) {
-  const me = await requireProfile(`/join/${code}`);
+export async function joinCrew(code: string, src?: string) {
+  const me = await requireProfile(`/join/${code}?src=${src ?? "crew"}`);
   const db = supabaseAdmin();
   const { data: crew } = await db.from("crews").select("id, slug").eq("invite_code", code).maybeSingle();
   if (!crew) redirect("/crews?error=invite");

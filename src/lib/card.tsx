@@ -11,8 +11,8 @@ import { previewRank } from "./guest";
 import { supabaseAdmin } from "./supabase/server";
 import { addDays } from "./time";
 
-export type CardStyle = "night" | "dawn" | "sticker";
-export const CARD_STYLES: CardStyle[] = ["night", "dawn", "sticker"];
+export type CardStyle = "night" | "dawn" | "sticker" | "vs";
+export const CARD_STYLES: CardStyle[] = ["night", "dawn", "sticker", "vs"];
 
 export type CardData = {
   username: string | null;
@@ -152,6 +152,34 @@ export function StickerCard({ d }: { d: CardData }) {
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: 76, marginTop: 36 }}>{brag(d)}</div>
         {d.streak > 1 && <div style={{ display: "flex", fontSize: 30, marginTop: 8 }}>🔥 {d.streak}-night streak</div>}
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: 40, marginTop: 28, opacity: 0.9 }}>SleepScores</div>
+      </div>
+    </div>
+  );
+}
+
+/** Head-to-head: "Me 82 vs @sam 87". Story size, night palette. */
+export function VersusCard({ d, rival }: { d: CardData; rival: { username: string; score: number } }) {
+  const p = NIGHT;
+  const win = d.score > rival.score;
+  const tie = d.score === rival.score;
+  const col = (label: string, score: number, lead: boolean) => (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+      <div style={{ display: "flex", fontFamily: "Serif", fontSize: 260, lineHeight: 0.9, color: lead ? p.ink : p.muted, letterSpacing: -8 }}>{score}</div>
+      <div style={{ display: "flex", fontSize: 34, color: p.muted, marginTop: 18 }}>{label}</div>
+    </div>
+  );
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", backgroundImage: p.bg, color: p.ink, fontFamily: "Inter", padding: "260px 80px 360px" }}>
+      <div style={{ display: "flex", fontFamily: "Serif", fontSize: 60 }}>SleepScores</div>
+      <div style={{ display: "flex", marginTop: 14, fontSize: 26, letterSpacing: 6, textTransform: "uppercase", color: p.muted }}>Head to head · {DEVICE_INFO[d.device].name}</div>
+      <div style={{ display: "flex", alignItems: "center", width: "100%", marginTop: 150 }}>
+        {col(d.username ? `@${d.username}` : "Me", d.score, win || tie)}
+        <div style={{ display: "flex", fontFamily: "Serif", fontSize: 64, color: p.muted, margin: "0 10px 60px" }}>vs</div>
+        {col(`@${rival.username}`, rival.score, !win || tie)}
+      </div>
+      <div style={{ display: "flex", fontFamily: "Serif", fontSize: 96, marginTop: 120, letterSpacing: -1 }}>{tie ? "Dead heat" : win ? "I win 🏆" : "Rematch tonight"}</div>
+      <div style={{ display: "flex", marginTop: "auto", fontSize: 32, background: p.panel, border: `2px solid ${p.line}`, borderRadius: 999, padding: "22px 44px" }}>
+        Think you slept better? Prove it.
       </div>
     </div>
   );

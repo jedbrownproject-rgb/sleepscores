@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser, supabaseAdmin, supabaseUser } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
@@ -39,8 +40,25 @@ async function create(form: FormData): Promise<OnboardState> {
     }
   }
 
+  // Attribution: which link brought them (and who, for challenge/crew links).
+  let signupSource: string | null = null;
+  let referredBy: string | null = null;
+  try {
+    const raw = (await cookies()).get("ss_src")?.value;
+    if (raw) {
+      const { src, ref } = JSON.parse(raw) as { src: string | null; ref: string | null };
+      signupSource = src ?? (ref ? "challenge" : null);
+      if (ref) {
+        const { data: r } = await supabaseAdmin().from("profiles").select("id").eq("username", ref.toLowerCase()).maybeSingle();
+        referredBy = (r?.id as string) ?? null;
+      }
+    }
+  } catch {}
+
   const { error } = await supabaseAdmin().from("profiles").insert({
     id,
+    signup_source: signupSource,
+    referred_by: referredBy,
     username,
     timezone: isValidTimeZone(timezone) ? timezone : "Australia/Sydney",
     country,

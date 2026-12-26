@@ -1,6 +1,6 @@
 import { DeviceTabs, Page, PageHeader, Rows, parseDevice } from "@/components/Board";
 import { DEVICE_INFO } from "@/lib/devices";
-import { approvedEntries, dailyBoard } from "@/lib/data";
+import { approvedEntries, dailyBoard, roughNightClub } from "@/lib/data";
 import { biggestBounceBack } from "@/lib/scoring";
 import { addDays, dateInTz, LOCK_TZ } from "@/lib/time";
 import Link from "next/link";
@@ -19,6 +19,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const board = await dailyBoard(date, device);
   const { entries, names } = await approvedEntries({ fromDate: addDays(date, -1), toDate: date, device });
   const bounce = biggestBounceBack(entries, date);
+  const rough = await roughNightClub(date);
   let offerConnect = false;
   if (profile && ouraEnabled()) {
     const { count } = await supabaseAdmin().from("wearable_connections").select("user_id", { count: "exact", head: true }).eq("user_id", profile.id);
@@ -47,6 +48,20 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
         <Rows highlight={profile?.username} rows={board.map((e, i) => ({ key: e.userId, rank: i + 1, name: e.username, value: String(e.score), sub: e.verified ? "✓ Verified" : undefined }))} />
+        {rough.length > 0 && (
+          <section className="card">
+            <p className="eyebrow">Rough Night Club 😴</p>
+            <p className="mt-1 text-[14px] text-muted">Brave souls who owned it. Tick &ldquo;Rough night&rdquo; when you upload to join.</p>
+            <ul className="mt-3 divide-y divide-line">
+              {rough.map((r) => (
+                <li key={r.userId} className="flex items-center justify-between py-2.5">
+                  <span className="text-[15px] font-medium">{r.username}<span className="ml-2 text-[13px] text-muted">{DEVICE_INFO[r.device].name}</span></span>
+                  <span className="font-serif text-[26px]">{r.score}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <p className="px-4 pt-2 text-center text-[13px] text-muted">The daily board is just for fun. The weekly average over 5+ nights crowns the champion.</p>
       </Page>
     </main>

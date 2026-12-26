@@ -34,19 +34,28 @@ export function SubmitFlow({ file, guest, onReset, vs, me }: { file: File; guest
     if (started.current) return;
     started.current = true;
     (async () => {
+      const sb = supabaseBrowser();
+      const startGuest = async () => {
+        const { error } = await sb.auth.signInAnonymously();
+        return !error;
+      };
       if (guest) {
         // Silent guest account so the first upload needs no sign-up.
-        const sb = supabaseBrowser();
         const { data } = await sb.auth.getSession();
-        if (!data.session) {
-          const { error } = await sb.auth.signInAnonymously();
-          if (error) return setStage({ kind: "error", message: "Couldn't start a guest session. Please try again." });
-        }
+        if (!data.session && !(await startGuest())) return setStage({ kind: "error", message: "Couldn't start a guest session. Please try again." });
       }
-      const body = new FormData();
-      body.append("image", file);
-      body.append("tz", tz());
-      const res = await fetch("/api/submissions", { method: "POST", body });
+      const send = () => {
+        const body = new FormData();
+        body.append("image", file);
+        body.append("tz", tz());
+        return fetch("/api/submissions", { method: "POST", body });
+      };
+      let res = await send();
+      // A saved guest session can go stale (e.g. the guest account was cleared). Start a fresh one and retry once.
+      if (res.status === 401 && guest) {
+        await sb.auth.signOut().catch(() => {});
+        if (await startGuest()) res = await send();
+      }
       const json = await res.json();
       if (!res.ok) {
         if (json.claim) return setStage({ kind: "claim" });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { currentProfile, currentUser, supabaseAdmin } from "@/lib/supabase/server";
 import { guestLimitError, ipHash } from "@/lib/guest";
 import { readScreenshot, type Reading } from "@/lib/extract";
@@ -63,7 +64,9 @@ export async function POST(req: Request) {
     readBy = "ocr";
   } else {
     try {
-      reading = await readScreenshot({ base64: bytes.toString("base64"), mediaType: type }, today);
+      // Shrinking to ~1000px cuts the AI's image tokens by roughly 60% with no loss on our tests.
+      const small = await sharp(bytes).rotate().resize({ width: 1000, height: 1000, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+      reading = await readScreenshot({ base64: small.toString("base64"), mediaType: "image/jpeg" }, today);
       readBy = reading ? "ai" : "none";
     } catch (err) {
       console.error("readScreenshot failed", err);

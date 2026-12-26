@@ -46,7 +46,6 @@ export default async function Admin() {
                 <p className="text-lg font-bold">@{user} · {q.device ? DEVICE_INFO[q.device as Device].name : "?"} · {q.score}</p>
                 <p className="text-muted">Night of {q.wake_date}</p>
                 <p className="text-muted">AI read: {ai ? `${ai.device} ${ai.score ?? "?"} (confidence ${ai.confidence})` : "nothing"}</p>
-                {ai?.notes && <p className="text-muted">“{ai.notes}”</p>}
                 {(q.flags as string[]).length > 0 && <p className="text-warn">⚠ {(q.flags as string[]).join(", ")}</p>}
                 <div className="mt-3 flex gap-2">
                   <form action={reviewSubmission.bind(null, q.id, "approved")}><button className="btn py-2.5">Approve</button></form>

@@ -41,11 +41,9 @@ export async function readWithOcr(bytes: Buffer): Promise<{ reading: Reading; oc
         device: ocr.device,
         score: ocr.score,
         date: null,
-        date_label: null,
         duration_minutes: ocr.durationMinutes,
         confidence: ocr.confidence,
         edit_suspicion: false,
-        notes: "Read by OCR (free pass).",
       },
     };
   } catch (err) {

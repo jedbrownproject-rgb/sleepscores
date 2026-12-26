@@ -4,8 +4,8 @@ import type { Reading } from "../src/lib/extract";
 
 const now = new Date("2026-12-26T00:00:00Z"); // Sat 11:00 Sydney
 const reading: Reading = {
-  shows_sleep_result: true, device: "oura", score: 88, date: "2026-12-26", date_label: null,
-  duration_minutes: 450, confidence: 0.97, edit_suspicion: false, notes: "",
+  shows_sleep_result: true, device: "oura", score: 88, date: "2026-12-26",
+  duration_minutes: 450, confidence: 0.97, edit_suspicion: false,
 };
 const base = { tz: "Australia/Sydney", now, reviewAll: false, minConfidence: 0.85 };
 const input = { device: "oura" as const, score: 88, wakeDate: "2026-12-26" };

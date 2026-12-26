@@ -163,12 +163,13 @@ function Done({ id, status, preview, device, onReset, versus, myScore, me }: { i
   const [note, setNote] = useState<string | null>(null);
   const [rough, setRough] = useState(false);
   const card = `/api/card/${id}?style=${style}${versus ? `&vs=${versus.username}` : ""}`;
-  const link = me ? `${location.origin}/c/${me}?ref=${me}&src=challenge` : `${location.origin}/?src=share`;
+  // Guests have no username yet, so their challenge link points at this score.
+  const link = me ? `${location.origin}/c/${me}?ref=${me}&src=challenge` : `${location.origin}/c/s-${id}?src=challenge`;
   const devName = DEVICE_INFO[device].name;
   // Only call it a brag when it is one (top half of today's board).
   const bragWorthy = preview.rank === 1 || preview.rank <= Math.ceil(preview.total / 2);
   const brag = preview.rank === 1 ? `I'm #1 on ${devName} today` : `#${preview.rank} of ${preview.total} ${devName} sleepers today`;
-  const shareText = versus && !lost ? `Me ${myScore} vs @${versus.username} ${versus.score}. Think you can beat me? ${link}` : bragWorthy ? `${brag} (${myScore}). Think you slept better? ${link}` : `I slept ${myScore}. Think you slept better? ${link}`;
+  const shareText = versus && !lost ? `Me ${myScore} vs ${versus.username === "a friend" ? "you" : `@${versus.username}`} ${versus.score}. Think you can beat me? ${link}` : bragWorthy ? `${brag} (${myScore}). Think you slept better? ${link}` : `I slept ${myScore}. Think you slept better? ${link}`;
   const rematchText = versus ? `Rematch tonight? I got ${myScore} on ${devName}. Beat me tomorrow 😤 ${link}` : "";
   const standalone = useSyncExternalStore(noop, () => window.matchMedia("(display-mode: standalone)").matches, () => true);
   async function blob() {
@@ -196,15 +197,16 @@ function Done({ id, status, preview, device, onReset, versus, myScore, me }: { i
     if (r.ok) setRough(true);
   }
   const o = versus?.outcome;
+  const rival = versus ? (versus.username === "a friend" ? "your friend" : `@${versus.username}`) : "";
   return (
     <div className="space-y-4 pb-8">
       {versus && o ? (
         <div className="card text-center">
-          <p className="eyebrow">Challenge vs @{versus.username}</p>
+          <p className="eyebrow">Challenge vs {rival}</p>
           <div className="mt-3 flex items-end justify-center gap-6">
             <div><p className="display text-[64px] leading-none">{myScore}</p><p className="text-[13px] text-muted">You{o.mode !== "same" ? ` · ${devName}` : ""}</p></div>
             <p className="pb-6 text-muted">vs</p>
-            <div><p className="display text-[64px] leading-none text-muted">{versus.score}</p><p className="text-[13px] text-muted">@{versus.username}{o.mode !== "same" ? ` · ${DEVICE_INFO[versus.device].name}` : ""}</p></div>
+            <div><p className="display text-[64px] leading-none text-muted">{versus.score}</p><p className="text-[13px] text-muted">{rival}{o.mode !== "same" ? ` · ${DEVICE_INFO[versus.device].name}` : ""}</p></div>
           </div>
           <p className="display mt-4 text-[32px]">
             {o.mode === "scales" ? "Different trackers, different scales. Call it a draw 🤝" : o.result === "win" ? "You win 🏆" : o.result === "draw" ? "Dead heat" : "So close. Rematch tonight?"}
@@ -221,7 +223,7 @@ function Done({ id, status, preview, device, onReset, versus, myScore, me }: { i
       )}
 
       {lost && versus && (
-        <button onClick={() => shareText_(rematchText)} className="btn w-full">Send @{versus.username} a rematch</button>
+        <button onClick={() => shareText_(rematchText)} className="btn w-full">Send {rival} a rematch</button>
       )}
 
       <div className="card space-y-4">

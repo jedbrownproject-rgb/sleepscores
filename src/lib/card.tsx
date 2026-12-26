@@ -180,7 +180,7 @@ export function VersusCard({ d, rival, outcome }: { d: CardData; rival: { userna
       <div style={{ display: "flex", alignItems: "center", width: "100%", marginTop: 150 }}>
         {col(`${d.username ? `@${d.username}` : "Me"}${sub(outcome.myDelta, d.device) ? `\n${sub(outcome.myDelta, d.device)}` : ""}`, d.score, win || tie)}
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: 64, color: p.muted, margin: "0 10px 60px" }}>vs</div>
-        {col(`@${rival.username}${sub(outcome.theirDelta, rival.device) ? `\n${sub(outcome.theirDelta, rival.device)}` : ""}`, rival.score, !win || tie)}
+        {col(`${rival.username === "a friend" ? "Friend" : `@${rival.username}`}${sub(outcome.theirDelta, rival.device) ? `\n${sub(outcome.theirDelta, rival.device)}` : ""}`, rival.score, !win || tie)}
       </div>
       <div style={{ display: "flex", fontFamily: "Serif", fontSize: 96, marginTop: 120, letterSpacing: -1 }}>{outcome.mode === "scales" ? "Different scales. Draw? 🤝" : tie ? "Dead heat" : outcome.mode === "form" ? "I beat my average more 🏆" : "I win 🏆"}</div>
       <div style={{ display: "flex", marginTop: "auto", fontSize: 32, background: p.panel, border: `2px solid ${p.line}`, borderRadius: 999, padding: "22px 44px" }}>

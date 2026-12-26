@@ -14,7 +14,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ username: string 
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", backgroundImage: SKY, color: INK, fontFamily: "Inter", padding: "0 90px" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ display: "flex", fontFamily: "Serif", fontSize: 44 }}>SleepScores</div>
-          <div style={{ display: "flex", fontFamily: "Serif", fontSize: 80, lineHeight: 1, marginTop: 40, letterSpacing: -2 }}>{t ? `@${t.username} slept` : "Who slept best?"}</div>
+          <div style={{ display: "flex", fontFamily: "Serif", fontSize: 80, lineHeight: 1, marginTop: 40, letterSpacing: -2 }}>{t ? `${t.username === "a friend" ? "Your friend" : `@${t.username}`} slept` : "Who slept best?"}</div>
           <div style={{ display: "flex", fontSize: 34, color: MUTED, marginTop: 24 }}>Think you slept better? Prove it.</div>
         </div>
         {t && (

@@ -33,3 +33,17 @@ export async function setTheme(theme: "light" | "dark" | "system") {
   else store.set("theme", theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
+
+export async function syncNow() {
+  const me = await requireProfile("/me");
+  const { syncOura } = await import("@/lib/oura");
+  await syncOura(me.id, me.timezone).catch(() => 0);
+  revalidatePath("/me");
+}
+
+export async function disconnect(provider: "oura") {
+  const me = await requireProfile("/me");
+  const { disconnectOura } = await import("@/lib/oura");
+  if (provider === "oura") await disconnectOura(me.id);
+  revalidatePath("/me");
+}

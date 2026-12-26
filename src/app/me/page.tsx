@@ -5,14 +5,15 @@ import { profileStats } from "@/lib/profile";
 import { dateInTz } from "@/lib/time";
 import { DEVICE_INFO, type Device } from "@/lib/devices";
 import { cookies } from "next/headers";
+import { Connections } from "./Connections";
 import { deleteAccount, setFeatureOptIn, setTheme, signOut } from "./actions";
 
 const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-export default async function Me({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function Me({ searchParams }: { searchParams: Promise<{ error?: string; connect?: string }> }) {
   const me = await requireProfile("/me");
   const stats = await profileStats(me.id, dateInTz(new Date(), me.timezone));
-  const { error } = await searchParams;
+  const { error, connect } = await searchParams;
   const theme = (await cookies()).get("theme")?.value ?? "system";
   return (
     <main>
@@ -25,6 +26,8 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ err
       <Page>
         {stats.badges.length > 0 && <div className="flex flex-wrap gap-2 px-1">{stats.badges.map((b) => <span key={b} className="chip bg-surface">{b}</span>)}</div>}
         {me.is_admin && <Link href="/admin" className="btn-secondary w-full">Admin</Link>}
+
+        <Connections userId={me.id} notice={connect} />
 
         <section className="card p-2">
           <p className="eyebrow px-3 pb-1 pt-3">Your nights</p>

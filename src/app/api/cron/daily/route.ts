@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { draftDailyPost, draftWeeklyPost } from "@/lib/social";
 import { addDays, dateInTz, isWeekLocked, LOCK_TZ, weekStart } from "@/lib/time";
 import { snapshotWeek } from "@/lib/weekly";
+import { syncOura } from "@/lib/oura";
 
 // One daily job (fits Vercel's free plan). Safe to run more often: every step is idempotent.
 // 1. delete screenshots older than 24h (so every image is gone within 48h),
@@ -47,6 +48,15 @@ export async function GET(req: Request) {
     if (users.length < 1000) break;
   }
   report.guestAccountsRemoved = removedUsers;
+
+  // Pull last night's scores for everyone who connected a device.
+  const { data: conns } = await db.from("wearable_connections").select("user_id").eq("provider", "oura").eq("status", "active").limit(5000);
+  let synced = 0;
+  for (const c of conns ?? []) {
+    const { data: p } = await db.from("profiles").select("timezone").eq("id", c.user_id).maybeSingle();
+    synced += await syncOura(c.user_id as string, (p?.timezone as string) ?? LOCK_TZ).catch(() => 0);
+  }
+  report.ouraNightsAdded = synced;
 
   const today = dateInTz(new Date(), LOCK_TZ);
   const lastWeek = addDays(weekStart(today), -7);

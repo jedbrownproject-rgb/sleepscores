@@ -3,14 +3,14 @@ import { supabaseAdmin } from "./supabase/server";
 import type { Device } from "./devices";
 import { type Entry, weeklyTable, currentStreak } from "./scoring";
 
-type Row = { user_id: string; device: Device; wake_date: string; score: number; confirmed_at: string };
+type Row = { user_id: string; device: Device; wake_date: string; score: number; confirmed_at: string; source: string };
 
-const toEntry = (r: Row): Entry => ({ userId: r.user_id, device: r.device, wakeDate: r.wake_date, score: r.score, submittedAt: r.confirmed_at });
+const toEntry = (r: Row): Entry & { verified: boolean } => ({ userId: r.user_id, device: r.device, wakeDate: r.wake_date, score: r.score, submittedAt: r.confirmed_at, verified: r.source !== "photo" });
 
 export async function approvedEntries(filter: { weekStart?: string; fromDate?: string; toDate?: string; device?: Device; userIds?: string[] }) {
   let q = supabaseAdmin()
     .from("submissions")
-    .select("user_id, device, wake_date, score, confirmed_at")
+    .select("user_id, device, wake_date, score, confirmed_at, source")
     .eq("status", "approved");
   if (filter.weekStart) q = q.eq("week_start", filter.weekStart);
   if (filter.fromDate) q = q.gte("wake_date", filter.fromDate);
